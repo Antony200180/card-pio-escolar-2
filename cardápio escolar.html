@@ -1,0 +1,257 @@
+cardápio escolar.html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cardápio Escolar Digital - Escola Exemplo</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  background: #f0f8ff;
+}
+header {
+  background: #4CAF50;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+}
+header img { height: 50px; margin-right: 10px; }
+header h1 { margin: 0; font-size: 1.5em; }
+
+.add-meal, .controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  background: #e8f5e9;
+  padding: 15px;
+}
+.add-meal input, .add-meal select, .add-meal button, .controls button {
+  margin: 5px;
+  padding: 8px;
+  font-size: 0.9em;
+  border-radius: 5px;
+  border: 1px solid #4CAF50;
+}
+.add-meal button, .controls button {
+  background: #4CAF50;
+  color: white;
+  border: none;
+  cursor: pointer;
+  transition: 0.3s;
+}
+.add-meal button:hover, .controls button:hover { background: #45a049; }
+
+.week-container {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 10px;
+  scroll-snap-type: x mandatory;
+}
+.day-column {
+  min-width: 180px;
+  background: white;
+  margin: 0 10px;
+  border-radius: 12px;
+  padding: 10px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+.day-column h3 {
+  text-align: center;
+  color: #4CAF50;
+}
+.card {
+  background: #f9f9f9;
+  border-radius: 10px;
+  margin: 8px 0;
+  padding: 10px;
+  text-align: center;
+  cursor: grab;
+  transition: 0.3s;
+}
+.card.dragging { opacity: 0.5; }
+.card .icon { font-size: 1.8em; }
+.card .dish { font-weight: bold; margin-top: 5px; }
+
+.guide {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  display: flex;
+  align-items: flex-end;
+  z-index: 100;
+  max-width: 250px;
+}
+.guide img { width: 70px; height: 70px; }
+.speech-bubble {
+  background: #4CAF50;
+  color: white;
+  border-radius: 15px;
+  padding: 10px;
+  margin-right: 10px;
+  font-size: 0.9em;
+  position: relative;
+  max-width: 200px;
+}
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  right: -10px;
+  width: 0; height: 0;
+  border: 10px solid transparent;
+  border-top-color: #4CAF50;
+  border-bottom: 0;
+  border-right: 0;
+  margin-bottom: -10px;
+}
+@media(max-width:600px){
+  .day-column { min-width: 150px; padding: 8px; }
+  .card .icon { font-size: 1.5em; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <img src="https://via.placeholder.com/50x50.png?text=Logo" alt="Logo da Escola">
+  <h1>Escola Exemplo</h1>
+</header>
+
+<div class="add-meal">
+  <input type="text" id="mealName" placeholder="Nome do prato">
+  <input type="text" id="mealDescription" placeholder="Descrição do prato">
+  <input type="text" id="mealIcon" placeholder="Emoji do prato 🍔">
+  <input type="text" id="mealColor" placeholder="Cor do nome (red, blue)">
+  <select id="mealDay">
+    <option value="Segunda">Segunda</option>
+    <option value="Terça">Terça</option>
+    <option value="Quarta">Quarta</option>
+    <option value="Quinta">Quinta</option>
+    <option value="Sexta">Sexta</option>
+  </select>
+  <button onclick="createCard()">Adicionar Refeição</button>
+</div>
+
+<div class="controls">
+  <button onclick="showCurrentWeek()">Semana Atual</button>
+  <button onclick="showLastWeek()">Semana Passada</button>
+</div>
+
+<div class="week-container" id="weekContainer">
+  <div class="day-column" data-day="Segunda"><h3>Segunda</h3></div>
+  <div class="day-column" data-day="Terça"><h3>Terça</h3></div>
+  <div class="day-column" data-day="Quarta"><h3>Quarta</h3></div>
+  <div class="day-column" data-day="Quinta"><h3>Quinta</h3></div>
+  <div class="day-column" data-day="Sexta"><h3>Sexta</h3></div>
+</div>
+
+<div class="guide">
+  <div class="speech-bubble">Arraste o prato para o dia desejado!</div>
+  <img src="https://via.placeholder.com/70x70.png?text=😊" alt="Personagem Guia">
+</div>
+
+<script>
+let draggedCard = null;
+
+// Criação de card
+function createCardElement(name, description, icon, color) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.draggable = true;
+  card.innerHTML = `<div class="icon">${icon}</div>
+                    <div class="dish" style="color:${color}">${name}</div>
+                    <div class="description">${description}</div>`;
+
+  card.addEventListener('dragstart', () => { draggedCard = card; card.classList.add('dragging'); });
+  card.addEventListener('dragend', () => { draggedCard = null; card.classList.remove('dragging'); saveCards(); });
+
+  return card;
+}
+
+// Adicionar card e salvar
+function createCard() {
+  const name = document.getElementById('mealName').value.trim();
+  const description = document.getElementById('mealDescription').value.trim();
+  const icon = document.getElementById('mealIcon').value.trim() || '🍽️';
+  const color = document.getElementById('mealColor').value.trim() || 'black';
+  const day = document.getElementById('mealDay').value;
+
+  if(!name){ alert("Digite o nome do prato."); return; }
+
+  const card = createCardElement(name, description, icon, color);
+  document.querySelector(`.day-column[data-day="${day}"]`).appendChild(card);
+  saveCards();
+
+  document.getElementById('mealName').value = '';
+  document.getElementById('mealDescription').value = '';
+  document.getElementById('mealIcon').value = '';
+  document.getElementById('mealColor').value = '';
+}
+
+// Drag & Drop
+document.querySelectorAll('.day-column').forEach(col => {
+  col.addEventListener('dragover', e => e.preventDefault());
+  col.addEventListener('drop', e => {
+    if(draggedCard){
+      col.appendChild(draggedCard);
+      draggedCard.classList.remove('dragging');
+      saveCards();
+    }
+  });
+});
+
+// LocalStorage
+function saveCards() {
+  const weekData = {};
+  document.querySelectorAll('.day-column').forEach(col => {
+    const day = col.dataset.day;
+    weekData[day] = [];
+    col.querySelectorAll('.card').forEach(card => {
+      weekData[day].push({
+        name: card.querySelector('.dish').textContent,
+        description: card.querySelector('.description').textContent,
+        icon: card.querySelector('.icon').textContent,
+        color: card.querySelector('.dish').style.color
+      });
+    });
+  });
+
+  // Salvar semana atual e atualizar semana passada
+  localStorage.setItem('lastWeek', localStorage.getItem('currentWeek') || '{}');
+  localStorage.setItem('currentWeek', JSON.stringify(weekData));
+}
+
+function loadCards(data) {
+  Object.keys(data).forEach(day => {
+    const col = document.querySelector(`.day-column[data-day="${day}"]`);
+    col.innerHTML = `<h3>${day}</h3>`; // limpar cards antigos
+    data[day].forEach(item => {
+      const card = createCardElement(item.name, item.description, item.icon, item.color);
+      col.appendChild(card);
+    });
+  });
+}
+
+function showCurrentWeek() {
+  const data = JSON.parse(localStorage.getItem('currentWeek') || '{}');
+  loadCards(data);
+}
+
+function showLastWeek() {
+  const data = JSON.parse(localStorage.getItem('lastWeek') || '{}');
+  loadCards(data);
+}
+
+// Carregar semana atual ao iniciar
+showCurrentWeek();
+</script>
+
+</body>
+</html>
